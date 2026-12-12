@@ -694,7 +694,6 @@ const AdminUI = {
       <div class="two-col">
         <div class="card">
           <h3 class="mb-12">Update Admin Credentials</h3>
-          <p class="muted small mb-12">Default credentials are <code>admin</code> / <code>Manishprasad705</code>. Update them here anytime.</p>
           <form onsubmit="AdminUI.updateCredentials(event)">
             <div class="form-group"><label class="field-label">Current Password</label><input id="adm-cur-pw" type="password" class="input" required /></div>
             <div class="form-group"><label class="field-label">New Username (leave blank to keep current)</label><input id="adm-new-user" class="input" value="${esc(App.user?.username || 'admin')}" /></div>

@@ -161,17 +161,32 @@ def _evaluate_attempt(db, attempt_row, user, answers_dict, status="submitted", s
 @login_required()
 def start_exam():
     data = request.get_json(silent=True) or {}
-    per_subject = int(data.get("per_subject", 10))
-    per_subject = max(3, min(per_subject, 30))
+    per_subject = int(data.get("per_subject", 60))
+    per_subject = max(3, min(per_subject, 1000))
 
     db = get_db()
     # Close any stale expired active attempts
     selected_ids = []
-    for subject in ("Physics", "Chemistry", "Math"):
+    for subject in ("Physics", "Chemistry", "Biology"):
         rows = db.execute("SELECT id FROM neet_questions WHERE subject = ?", (subject,)).fetchall()
         ids = [r["id"] for r in rows]
         random.shuffle(ids)
-        selected_ids.extend(ids[:per_subject])
+        _session_map = {'Physics': 45, 'Chemistry': 45, 'Biology': 90}
+        _target_n = _session_map.get(subject, per_subject) if per_subject in (60, 180, 45) else per_subject
+        _used = set()
+        if 'user_id' in locals():
+            import json as _j
+            for _pr in db.execute('SELECT question_ids_json FROM neet_attempts WHERE user_id = ? ORDER BY id DESC LIMIT 5', (user_id,)).fetchall():
+                try:
+                    _used.update(_j.loads(_pr['question_ids_json'] or '[]'))
+                except Exception:
+                    pass
+        _fresh = [qid for qid in ids if qid not in _used]
+        _seen = [qid for qid in ids if qid in _used]
+        random.shuffle(_fresh)
+        random.shuffle(_seen)
+        _pool = _fresh + _seen
+        selected_ids.extend(_pool[:_target_n])
 
     if not selected_ids:
         return jsonify({"error": "No NEET questions are available in the question bank."}), 400

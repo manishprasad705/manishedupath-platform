@@ -47,11 +47,18 @@ const NeetUI = {
           <p class="muted small mt-8">Randomly assigned questions across <strong>Physics</strong>, <strong>Chemistry</strong>, and <strong>Math</strong>. Marking scheme: <strong>+4</strong> correct, <strong>-1</strong> wrong.</p>
           <div class="form-group mt-16">
             <label class="field-label">Questions per Subject</label>
-            <select id="neet-per-subject" class="input">
-              <option value="5">5 per subject (15 Total — Quick Mock)</option>
-              <option value="10" selected>10 per subject (30 Total — Standard)</option>
-              <option value="15">15 per subject (45 Total — Full Bank)</option>
-            </select>
+      <select id="neet-per-subject" class="input">
+        <option value="5">5 per subject (15 Total - Quick Mock)</option>
+        <option value="60" selected>NEET 2027 Standard: P45 + C45 + B90 (180 Qs / 720 Marks)</option>
+        <option value="160">Extended Practice: P160 + C160 + B360 (680 Qs)</option>
+        <option value="10">Quick Test: P10 + C10 + B10 (30 Qs)</option>
+        <option value="15">15 per subject (45 Total - Full Bank)</option>
+        <option value="60" selected>60 per subject (180 Total)</option>
+        <option value="100">100 per subject (300 Total)</option>
+        <option value="160">160 per subject (480 Total)</option>
+        <option value="360">360 per subject (1080 Total)</option>
+        <option value="500">500 per subject (1500 Total)</option>
+      </select>
           </div>
           <button class="btn btn-primary full-width" onclick="NeetUI.startExam()">Start 3-Hour NEET Exam</button>
         </div>
@@ -82,7 +89,7 @@ const NeetUI = {
   },
 
   async startExam() {
-    const perSubject = parseInt(document.getElementById("neet-per-subject").value || "10", 10);
+    const perSubject = parseInt(document.getElementById("neet-per-subject").value || "60", 10);
     try {
       const data = await API.post("/api/neet/start", { per_subject: perSubject });
       this.activeAttempt = data;
@@ -144,7 +151,13 @@ const NeetUI = {
     this._onKeyDown = (e) => {
       if (!this.activeAttempt) return;
       const key = e.key.toLowerCase();
-      if ((e.ctrlKey || e.metaKey) && ["c", "x", "u", "a", "s"].includes(key)) {
+      if (key === "printscreen" || e.keyCode === 44) {
+          e.preventDefault();
+          try { navigator.clipboard && navigator.clipboard.writeText && navigator.clipboard.writeText(""); } catch (_) {}
+          this.triggerViolation("print_screen_attempt");
+          return;
+        }
+        if ((e.ctrlKey || e.metaKey) && ["c", "x", "u", "a", "s", "p"].includes(key)) {
         e.preventDefault();
         this.triggerViolation("keyboard_copy_shortcut");
       }
@@ -185,7 +198,7 @@ const NeetUI = {
     this.bindExamSecurity();
     this.startTimer();
 
-    const subjects = ["Physics", "Chemistry", "Math"];
+    const subjects = ["Physics", "Chemistry", "Biology"];
     const subjQs = this.getSubjectQuestions(this.currentSubject);
     if (this.currentIndex >= subjQs.length) this.currentIndex = 0;
     const q = subjQs[this.currentIndex];
@@ -390,3 +403,81 @@ const NeetUI = {
     `;
   },
 };
+
+// Seamless cross-subject Next -> (P45 -> C45 -> B90 = 180) and final question Submit prompt
+if (typeof window !== "undefined" && window.NeetUI) {
+  const SUBJECT_FLOW = ["Physics", "Chemistry", "Biology"];
+
+  const origNext = window.NeetUI.nextQuestion ? window.NeetUI.nextQuestion.bind(window.NeetUI) : null;
+  window.NeetUI.nextQuestion = function () {
+    const ui = window.NeetUI;
+    if (!ui || !Array.isArray(ui.questions)) {
+      return origNext && origNext();
+    }
+    const subjQs = typeof ui.getSubjectQuestions === "function"
+      ? ui.getSubjectQuestions(ui.currentSubject)
+      : ui.questions;
+
+    if (ui.currentIndex < subjQs.length - 1) {
+      ui.currentIndex += 1;
+      if (typeof ui.render === "function") ui.render();
+      return;
+    }
+
+    const curSubjIdx = SUBJECT_FLOW.indexOf(ui.currentSubject);
+    if (curSubjIdx !== -1 && curSubjIdx < SUBJECT_FLOW.length - 1) {
+      const nextSubj = SUBJECT_FLOW[curSubjIdx + 1];
+      if (typeof ui.switchSubject === "function") {
+        ui.switchSubject(nextSubj);
+        return;
+      }
+      ui.currentSubject = nextSubj;
+      ui.currentIndex = 0;
+      if (typeof ui.render === "function") ui.render();
+      return;
+    }
+
+    // Reached final question of Biology (end of 180 questions)
+    const banner = document.getElementById("neet-final-submit-bar");
+    if (banner) {
+      banner.style.display = "flex";
+      banner.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    } else if (typeof ui.confirmSubmit === "function") {
+      ui.confirmSubmit();
+    } else if (typeof ui.submitExam === "function") {
+      ui.submitExam();
+    }
+  };
+
+  const origRender = window.NeetUI.render ? window.NeetUI.render.bind(window.NeetUI) : null;
+  window.NeetUI.render = function () {
+    if (origRender) origRender();
+    const ui = window.NeetUI;
+    if (!ui || !Array.isArray(ui.questions) || !ui.questions.length) return;
+
+    const totalQs = ui.questions.length;
+    const subjQs = typeof ui.getSubjectQuestions === "function"
+      ? ui.getSubjectQuestions(ui.currentSubject)
+      : ui.questions;
+    const isLastOverall =
+      ui.currentSubject === "Biology" && ui.currentIndex >= subjQs.length - 1;
+
+    let bar = document.getElementById("neet-final-submit-bar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "neet-final-submit-bar";
+      bar.style.cssText =
+        "margin-top:14px;padding:12px 16px;border-radius:10px;background:#ecfdf5;border:1px solid #10b981;display:none;align-items:center;justify-content:space-between;gap:12px;";
+      bar.innerHTML = `
+        <span style="font-weight:600;color:#065f46;">All ${totalQs} questions reached (P45 + C45 + B90). Ready to submit your 3-hour NEET exam?</span>
+        <button type="button" onclick="NeetUI.submitExam ? NeetUI.submitExam() : document.querySelector('[onclick*=Submit]')?.click()" style="padding:8px 16px;border:none;border-radius:8px;background:#059669;color:#fff;font-weight:600;cursor:pointer;">Submit Final Exam</button>
+      `;
+      const container = document.querySelector(".question-card, #neet-question-area, main") || document.body;
+      container.appendChild(bar);
+    } else {
+      bar.querySelector("span").textContent =
+        `All ${totalQs} questions reached (P45 + C45 + B90). Ready to submit your 3-hour NEET exam?`;
+    }
+    bar.style.display = isLastOverall ? "flex" : "none";
+  };
+}

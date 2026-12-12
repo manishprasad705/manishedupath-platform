@@ -366,7 +366,7 @@ const App = {
 
     const titles = {
       dashboard: ["Unified Dashboard", `Welcome, ${this.user.full_name} — quick 1-click access to all modules`],
-      neet: ["NEET Exam Study Zone", "Physics, Chemistry & Math • 3-Hour Persistent Timer • Anti-Cheat Enabled"],
+      neet: ["NEET Exam Study Zone", "Physics, Chemistry & Biology • 3-Hour Persistent Timer • Anti-Cheat Enabled"],
       ebooks: ["eBook Library", "Admin-curated Telegram PDFs & study material with PhonePe checkout"],
       career: ["Career Portal & Resume Builder", "Naukri-style Job Board, Free/Premium Resume Templates & AI Career Counselor"],
       productivity: ["Productivity Suite", "Private Diary & Reminders, Alarm Clock, Scientific Calculator & Embedded AI Chatbot"],

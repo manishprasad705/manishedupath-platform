@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Local HTTP Browsing &amp; Check Details — ManishEdupath_Platform</title>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+  <style>
+    .check-wrap { max-width: 1180px; margin: 0 auto; padding: 24px 18px 40px; }
+    .check-hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #5b21b6 100%);
+      color: #fff; border-radius: 14px; padding: 24px 26px; margin-bottom: 20px;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;
+    }
+    .url-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
+      background: #f8fafc; margin-bottom: 10px; flex-wrap: wrap;
+    }
+    .url-code { font-family: monospace; font-size: 0.95rem; font-weight: 700; color: #1d4ed8; word-break: break-all; }
+    .status-pill { padding: 3px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 800; }
+    .st-PASS { background: #dcfce7; color: #15803d; }
+    .st-WARN { background: #fef3c7; color: #b45309; }
+    .st-FAIL { background: #fee2e2; color: #b91c1c; }
+    .st-INFO { background: #dbeafe; color: #1d4ed8; }
+    .mini-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 10px; }
+    .mini-box { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; background: #f8fafc; }
+  </style>
+</head>
+<body>
+  <div id="toast-container"></div>
+
+  <div class="check-wrap">
+    <div class="check-hero">
+      <div>
+        <span class="badge" style="background:rgba(255,255,255,0.16);color:#fff;">LOCAL HTTP SERVER DIAGNOSTICS</span>
+        <h1 style="font-size:1.7rem;margin-top:8px;" id="chk-title">ManishEdupath_Platform — Local Browsing &amp; Check Details</h1>
+        <p class="small" style="color:#cbd5e1;margin-top:4px;">Verify your local HTTP URLs, Wi-Fi mobile access, live API endpoints, database tables, owner photo, and deployment readiness.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a href="/" class="btn btn-success">🚀 Open Website (/)</a>
+        <button class="btn btn-outline" style="color:#0f172a;" onclick="runAllChecks()">🔄 Re-Run Live Check</button>
+        <a href="/api/local-check" target="_blank" class="btn btn-outline" style="color:#0f172a;">{ } Raw JSON</a>
+      </div>
+    </div>
+
+    <div class="two-col mb-16">
+      <!-- Local HTTP Browsing URLs -->
+      <div class="card">
+        <div class="section-header">
+          <h3>🌐 Local HTTP Browsing Links</h3>
+          <span class="badge badge-green" id="chk-protocol">HTTP/1.1 LIVE</span>
+        </div>
+        <div id="browsing-links-box"><p class="muted small">Loading HTTP URLs...</p></div>
+        <div class="info-box mt-8" style="margin-bottom:0;">
+          <strong>Phone / Same-Wi-Fi Testing:</strong> Open the <strong>LAN / Wi-Fi URL</strong> on your iPhone or another computer connected to the same Wi-Fi network to test mobile responsiveness locally before deploying!
+        </div>
+      </div>
+
+      <!-- Owner Photo & Global Rights Verification -->
+      <div class="card">
+        <div class="section-header">
+          <h3>👤 Branding, Owner Photo &amp; 2026-2031 Policy</h3>
+          <span class="badge badge-blue" id="chk-photo-badge">Checking...</span>
+        </div>
+        <div class="owner-preview-row">
+          <div class="owner-photo-ring">
+            <img id="chk-owner-img" class="owner-photo-img" src="/static/img/owner-photo.jpg" alt="Owner Photo" />
+            <span class="owner-verified-dot">✓</span>
+          </div>
+          <div id="chk-branding-meta">
+            <div class="bold">ManishEdupath_Platform</div>
+            <div class="small muted">Loading owner metadata...</div>
+          </div>
+        </div>
+        <div id="chk-env-meta" class="small muted"></div>
+      </div>
+    </div>
+
+    <!-- Live HTTP Endpoint Tester -->
+    <div class="card mb-16">
+      <div class="section-header">
+        <div>
+          <h3>⚡ Live HTTP Endpoint &amp; Asset Test</h3>
+          <p class="muted small">Real browser HTTP requests confirming every core route and static file responds with 200 OK.</p>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="testLiveEndpoints()">Run HTTP Probe</button>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Endpoint / Asset</th><th>Purpose</th><th>HTTP Status</th><th>Latency</th></tr></thead>
+          <tbody id="endpoint-test-body">
+            <tr><td colspan="4" class="muted">Running live HTTP checks...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Pre-Deployment & System Verification Checklist -->
+    <div class="card mb-16">
+      <h3 class="mb-12">✅ System Verification &amp; Pre-Deployment Readiness Checklist</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Check Item</th><th>Status</th><th>Details</th></tr></thead>
+          <tbody id="checklist-body">
+            <tr><td colspan="3" class="muted">Loading checklist...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Relational Database 17-Table Counts -->
+    <div class="card">
+      <div class="section-header">
+        <h3>🗄️ Relational Database Tables &amp; Row Counts</h3>
+        <span class="badge badge-purple" id="chk-db-summary">17 Tables</span>
+      </div>
+      <div id="db-tables-grid" class="mini-grid"></div>
+    </div>
+  </div>
+
+  <script>
+    function copyText(text) {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(() => alert("Copied URL: " + text));
+      } else {
+        prompt("Copy this URL:", text);
+      }
+    }
+
+    async function loadCheckDetails() {
+      const resp = await fetch("/api/local-check");
+      const data = await resp.json();
+
+      const b = data.browsing;
+      const br = data.branding;
+      const env = data.environment;
+
+      document.getElementById("chk-title").textContent = `${br.platform_name} — Local HTTP Browsing & Check Details`;
+      document.getElementById("chk-protocol").textContent = `${b.protocol} • PORT ${b.port}`;
+
+      document.getElementById("browsing-links-box").innerHTML = `
+        <div class="url-row">
+          <div><div class="small muted">PC Localhost (Primary)</div><div class="url-code">${b.local_url}</div></div>
+          <div style="display:flex;gap:6px;">
+            <a href="${b.local_url}" target="_blank" class="btn btn-primary btn-sm">Browse</a>
+            <button class="btn btn-outline btn-sm" onclick="copyText('${b.local_url}')">Copy</button>
+          </div>
+        </div>
+        <div class="url-row">
+          <div><div class="small muted">PC Alias URL</div><div class="url-code">${b.localhost_url}</div></div>
+          <div style="display:flex;gap:6px;">
+            <a href="${b.localhost_url}" target="_blank" class="btn btn-outline btn-sm">Browse</a>
+            <button class="btn btn-outline btn-sm" onclick="copyText('${b.localhost_url}')">Copy</button>
+          </div>
+        </div>
+        <div class="url-row">
+          <div><div class="small muted">LAN / Wi-Fi URL (Mobile &amp; Other PCs)</div><div class="url-code">${b.lan_url}</div></div>
+          <div style="display:flex;gap:6px;">
+            <a href="${b.lan_url}" target="_blank" class="btn btn-outline btn-sm">Browse</a>
+            <button class="btn btn-outline btn-sm" onclick="copyText('${b.lan_url}')">Copy</button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("chk-owner-img").src = br.owner_photo_url;
+      document.getElementById("chk-photo-badge").textContent = br.owner_photo_exists ? `Photo OK (${br.owner_photo_size_kb} KB)` : "Photo Missing";
+      document.getElementById("chk-branding-meta").innerHTML = `
+        <div class="bold">${br.platform_name}</div>
+        <div class="small muted">${br.owner_title}: <strong>${br.owner_name}</strong></div>
+        <div class="small" style="color:var(--primary);font-weight:700;">© ${br.copyright_years} All Rights Reserved • Copying Not Permitted</div>
+      `;
+
+      document.getElementById("chk-env-meta").innerHTML = `
+        <div><strong>Host:</strong> ${b.hostname} (${env.os}) • <strong>Python:</strong> ${env.python_version} • <strong>Routes:</strong> ${env.routes_registered}</div>
+        <div><strong>Database:</strong> <code>${env.db_path}</code> (${env.db_size_kb} KB) • <strong>Uptime:</strong> ${data.uptime_seconds}s</div>
+        <div><strong>Checked:</strong> ${data.checked_at_utc} • <strong>Auto-Logout on Minimize:</strong> ${br.auto_logout_on_minimize ? 'ON' : 'EXAM ONLY'}</div>
+      `;
+
+      document.getElementById("checklist-body").innerHTML = data.checklist.map(c => `
+        <tr>
+          <td class="bold">${c.item}</td>
+          <td><span class="status-pill st-${c.status}">${c.status}</span></td>
+          <td class="small">${c.detail}</td>
+        </tr>
+      `).join("");
+
+      document.getElementById("chk-db-summary").textContent = `${data.total_tables} Tables • ${data.storage.used_mb} MB Used`;
+      document.getElementById("db-tables-grid").innerHTML = Object.entries(data.database_tables).map(([tbl, cnt]) => `
+        <div class="mini-box">
+          <div class="small muted">${tbl}</div>
+          <div style="font-size:1.25rem;font-weight:800;">${cnt} <span class="small muted" style="font-weight:500;">rows</span></div>
+        </div>
+      `).join("");
+    }
+
+    async function testLiveEndpoints() {
+      const probes = [
+        ["/", "Main Website UI (Login & Dashboard)"],
+        ["/api/health", "Platform Health API"],
+        ["/api/auth/settings", "Public Branding & Security Settings API"],
+        ["/api/local-check", "Local HTTP & Diagnostics API"],
+        ["/static/img/owner-photo.jpg", "Embedded Owner Footer Photo"],
+        ["/static/img/payment-qr.png", "Embedded PhonePe / UPI QR Scanner"],
+        ["/static/css/styles.css", "Main Stylesheet"],
+        ["/static/js/app.js", "Core Frontend Application"],
+      ];
+      const tbody = document.getElementById("endpoint-test-body");
+      tbody.innerHTML = "";
+      for (const [url, label] of probes) {
+        const t0 = performance.now();
+        let statusTxt = "ERR", ok = false;
+        try {
+          const r = await fetch(url, { cache: "no-store" });
+          statusTxt = `${r.status} ${r.statusText || (r.ok ? 'OK' : '')}`;
+          ok = r.ok;
+        } catch (e) {
+          statusTxt = "FAILED";
+        }
+        const ms = Math.round(performance.now() - t0);
+        tbody.innerHTML += `
+          <tr>
+            <td><code>${url}</code></td>
+            <td class="small">${label}</td>
+            <td><span class="status-pill ${ok ? 'st-PASS' : 'st-FAIL'}">${statusTxt}</span></td>
+            <td class="small muted">${ms} ms</td>
+          </tr>
+        `;
+      }
+    }
+
+    async function runAllChecks() {
+      await loadCheckDetails();
+      await testLiveEndpoints();
+    }
+
+    window.addEventListener("DOMContentLoaded", runAllChecks);
+  </script>
+</body>
+</html>

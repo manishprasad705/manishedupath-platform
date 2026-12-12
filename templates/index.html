@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ManishEdupath_Platform — NEET Exam, eBooks, Career Portal & Productivity Suite</title>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+  <!-- Global Toast & Alarm Overlay -->
+  <div id="toast-container"></div>
+
+  <div id="alarm-modal" class="modal-backdrop hidden">
+    <div class="modal-card alarm-ringing">
+      <div class="alarm-icon">⏰</div>
+      <h3 id="alarm-modal-title">Alarm Ringing!</h3>
+      <p id="alarm-modal-time" class="muted"></p>
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="ProductivityUI.snoozeAlarm()">Snooze 5 Min</button>
+        <button class="btn btn-primary" onclick="ProductivityUI.dismissAlarm()">Dismiss</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PhonePe / UPI QR Scanner Payment Modal -->
+  <div id="phonepe-modal" class="modal-backdrop hidden">
+    <div class="modal-card phonepe-card qr-modal-card">
+      <div class="phonepe-header">
+        <span class="phonepe-logo">पे</span>
+        <div>
+          <h3>Scan &amp; Pay via PhonePe / UPI</h3>
+          <small id="phonepe-mode-badge">PhonePe • GPay • Paytm • BHIM Accepted</small>
+        </div>
+        <button class="icon-close" onclick="App.closePhonePeModal()">✕</button>
+      </div>
+      <div class="phonepe-body">
+        <div class="qr-top-summary">
+          <div>
+            <p id="phonepe-item-desc" class="bold"></p>
+            <p class="muted small" id="phonepe-txn-ref"></p>
+          </div>
+          <div class="phonepe-amount" style="margin:0;">₹<span id="phonepe-amount">0</span></div>
+        </div>
+
+        <div id="phonepe-qr-controls">
+          <div class="qr-scanner-box">
+            <div class="qr-step-tag">STEP 1: SCAN QR CODE &amp; PAY EXACT AMOUNT</div>
+            <img id="phonepe-qr-img" class="qr-scanner-img" src="/static/img/payment-qr.png" alt="PhonePe UPI QR Scanner" />
+            <div class="qr-apps-row">
+              <span>PhonePe</span> • <span>Google Pay</span> • <span>Paytm</span> • <span>BHIM UPI</span>
+            </div>
+            <div class="qr-upi-details">
+              <div class="qr-upi-line">
+                <span>Primary UPI ID: <strong id="qr-upi-primary">9060196522-2@ibl</strong></span>
+                <button type="button" class="btn btn-outline btn-sm" onclick="App.copyUpiField('qr-upi-primary')">Copy</button>
+              </div>
+              <div class="qr-upi-line">
+                <span>Alt UPI ID: <strong id="qr-upi-alt">9060196522-2@ybl</strong></span>
+                <button type="button" class="btn btn-outline btn-sm" onclick="App.copyUpiField('qr-upi-alt')">Copy</button>
+              </div>
+              <div class="qr-upi-line">
+                <span>UPI Number: <strong id="qr-upi-number">9060196522</strong></span>
+                <button type="button" class="btn btn-outline btn-sm" onclick="App.copyUpiField('qr-upi-number')">Copy</button>
+              </div>
+            </div>
+            <a id="qr-mobile-upi-link" href="#" class="btn btn-outline btn-sm full-width mt-8" onclick="App.ignoreNextVisibilityLogout=true">📱 Tap to Open PhonePe / UPI App Directly (Mobile)</a>
+          </div>
+
+          <form id="phonepe-utr-form" class="qr-confirm-box" onsubmit="App.submitUpiPayment(event)">
+            <div class="qr-step-tag">STEP 2: ENTER UTR AFTER PAYMENT TO ACTIVATE SERVICE</div>
+            <p id="phonepe-approval-hint" class="small muted mb-12"></p>
+            <div class="form-group">
+              <label class="field-label">12-Digit UPI UTR / Transaction Ref No. *</label>
+              <input type="text" id="phonepe-utr-input" class="input" placeholder="e.g. 434712345678 (from PhonePe receipt)" required minlength="8" maxlength="24" />
+            </div>
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label class="field-label">Your UPI ID / Payer Name (Optional)</label>
+                <input type="text" id="phonepe-upi-input" class="input" placeholder="e.g. rahul@ybl" />
+              </div>
+              <div class="form-group">
+                <label class="field-label">Payment Screenshot (Optional)</label>
+                <input type="file" id="phonepe-proof-input" accept="image/png,image/jpeg,image/webp" class="input" />
+              </div>
+            </div>
+            <div class="modal-actions" style="margin-top:8px;">
+              <button type="button" class="btn btn-outline" onclick="App.completePhonePeCancel()">Cancel</button>
+              <button type="submit" class="btn btn-phonepe">✅ Confirm Payment &amp; Get Service</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="phonepe-live-controls" class="hidden">
+          <a id="phonepe-redirect-link" href="#" target="_blank" class="btn btn-phonepe full-width">Proceed to PhonePe Checkout</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Subscription & Trial Coupon Modal -->
+  <div id="plan-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Unlock Full Access — ₹100 / Month</h3>
+        <button class="icon-close" onclick="App.closePlanModal()">✕</button>
+      </div>
+      <div class="plan-box">
+        <div class="plan-price">₹100 <span>/ month</span></div>
+        <ul class="plan-perks">
+          <li>✓ Unlimited Paid &amp; Free eBooks (Telegram Direct Downloads)</li>
+          <li>✓ Unlock All Premium Resume Templates (Executive, Modern Split, Creative)</li>
+          <li>✓ Full NEET Mock Tests, Detailed Answer Sheets &amp; Email Reports</li>
+          <li>✓ AI Career Counseling, Naukri-Style Job Portal &amp; Productivity Suite</li>
+        </ul>
+        <button class="btn btn-phonepe full-width" onclick="App.startMonthlySubscription()">Subscribe ₹100/month with PhonePe</button>
+      </div>
+      <div class="divider"><span>OR REDEEM A TRIAL / COUPON CODE</span></div>
+      <div class="inline-form">
+        <input type="text" id="coupon-code-input" class="input" placeholder="Enter code (e.g. FREE1DAY, WELCOME30)" />
+        <button class="btn btn-primary" onclick="App.redeemCoupon()">Apply</button>
+      </div>
+      <p class="muted small mt-8">Trial access expires automatically after the coupon duration, steering you seamlessly to the ₹100/month plan.</p>
+    </div>
+  </div>
+
+  <!-- Global System Terms, Copyright & World Policy Modal -->
+  <div id="legal-modal" class="modal-backdrop hidden">
+    <div class="modal-card legal-modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="legal-modal-heading">Global System Terms &amp; World Policies</h3>
+          <p class="muted small"><span data-brand-name>ManishEdupath_Platform</span> • © <span data-copyright-years>2026-2031</span> All Rights Reserved</p>
+        </div>
+        <button class="icon-close" onclick="App.closeLegalModal()">✕</button>
+      </div>
+      <div class="tabs-bar" style="margin-bottom:12px;">
+        <button class="tab-btn legal-tab-btn active" data-legal-tab="terms" onclick="App.switchLegalTab('terms')">Terms &amp; Conditions</button>
+        <button class="tab-btn legal-tab-btn" data-legal-tab="copyright" onclick="App.switchLegalTab('copyright')">Copyright &amp; Anti-Piracy</button>
+        <button class="tab-btn legal-tab-btn" data-legal-tab="privacy" onclick="App.switchLegalTab('privacy')">Privacy (GDPR/DPDP)</button>
+        <button class="tab-btn legal-tab-btn" data-legal-tab="refund" onclick="App.switchLegalTab('refund')">Refund &amp; Billing</button>
+      </div>
+      <div id="legal-modal-body" class="legal-modal-body"></div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" onclick="App.closeLegalModal()">I Understand &amp; Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AUTH SCREEN + GLOBAL FOOTER -->
+  <div id="auth-screen" class="auth-page-container">
+    <div class="auth-wrapper">
+      <div class="auth-hero">
+        <div class="brand-badge" data-brand-name>ManishEdupath_Platform</div>
+        <h1>Learn, Prepare, Build Your Career — All in One Modular Platform.</h1>
+        <p>Distraction-free NEET Exam Simulator, Telegram-powered eBook Store with PhonePe Checkout, Naukri-style Job Portal, Premium Resume Builder, AI Career Counselor &amp; Productivity Suite.</p>
+        <div class="hero-highlights">
+          <div class="hero-pill">⚡ 3-Hr Anti-Cheat NEET Exam</div>
+          <div class="hero-pill">📚 Telegram eBook Store + PhonePe</div>
+          <div class="hero-pill">💼 Naukri-Style Jobs + Resume Builder</div>
+          <div class="hero-pill">🧠 AI Career Counselor &amp; Chatbot</div>
+        </div>
+        <div class="demo-creds">
+          <strong>Quick Local Test Accounts:</strong>
+          <div><span>Admin:</span> <code>admin</code> / <code>Manishprasad705</code></div>
+          <div><span>Student:</span> <code>student1</code> / <code>student123</code></div>
+          <div><span>Employer:</span> <code>employer1</code> / <code>employer123</code></div>
+          <div style="margin-top:8px;"><a href="/local-check" target="_blank" style="color:#7dd3fc;font-weight:700;text-decoration:underline;">🌐 Open Local HTTP Browsing &amp; Check Details (/local-check)</a></div>
+        </div>
+      </div>
+
+      <div class="auth-panel">
+        <div id="security-logout-banner" class="alert alert-danger hidden"></div>
+        <div class="auth-tabs">
+          <button id="tab-login" class="auth-tab active" onclick="App.switchAuthTab('login')">Sign In</button>
+          <button id="tab-register" class="auth-tab" onclick="App.switchAuthTab('register')">Create Account</button>
+        </div>
+
+        <form id="login-form" onsubmit="App.handleLogin(event)">
+          <div class="form-group">
+            <label class="field-label">Username or Email</label>
+            <input type="text" id="login-identifier" class="input" placeholder="e.g. student1 or admin" required />
+          </div>
+          <div class="form-group">
+            <label class="field-label">Password</label>
+            <input type="password" id="login-password" class="input" placeholder="Enter password" required />
+          </div>
+          <button type="submit" class="btn btn-primary full-width">Sign In</button>
+          <div class="quick-fill">
+            <span>Quick Fill:</span>
+            <button type="button" class="link-btn" onclick="App.fillDemo('student1','student123')">Student</button>
+            <button type="button" class="link-btn" onclick="App.fillDemo('employer1','employer123')">Employer</button>
+            <button type="button" class="link-btn" onclick="App.fillDemo('admin','Manishprasad705')">Admin</button>
+          </div>
+        </form>
+
+        <form id="register-form" class="hidden" onsubmit="App.handleRegister(event)">
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="field-label">Full Name</label>
+              <input type="text" id="reg-name" class="input" placeholder="Your full name" required />
+            </div>
+            <div class="form-group">
+              <label class="field-label">Role</label>
+              <select id="reg-role" class="input" onchange="App.toggleRegRoleFields()">
+                <option value="student">Student / Job Seeker</option>
+                <option value="employer">Employer / Recruiter</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="field-label">Username</label>
+              <input type="text" id="reg-username" class="input" placeholder="min 3 chars" required />
+            </div>
+            <div class="form-group">
+              <label class="field-label">Email</label>
+              <input type="email" id="reg-email" class="input" placeholder="you@example.com" required />
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="field-label">Password</label>
+              <input type="password" id="reg-password" class="input" placeholder="min 6 chars" required />
+            </div>
+            <div class="form-group">
+              <label class="field-label">Phone</label>
+              <input type="text" id="reg-phone" class="input" placeholder="+91-XXXXXXXXXX" />
+            </div>
+          </div>
+          <div id="reg-student-fields" class="form-group">
+            <label class="field-label">Current Qualification</label>
+            <select id="reg-qual" class="input">
+              <option>10+2 (Science - PCB)</option>
+              <option>10+2 (Science - PCM)</option>
+              <option>10+2 (Commerce)</option>
+              <option>10+2 (Arts / Humanities)</option>
+              <option>10th Pass</option>
+              <option>Graduate / Diploma</option>
+            </select>
+          </div>
+          <div id="reg-employer-fields" class="form-group hidden">
+            <label class="field-label">Company Name</label>
+            <input type="text" id="reg-company" class="input" placeholder="Company / Organization" />
+          </div>
+          <p class="small muted mb-12">
+            By creating an account, you agree to the <button type="button" class="link-btn" onclick="App.openLegalModal('terms')">Global Terms &amp; Conditions</button> and <button type="button" class="link-btn" onclick="App.openLegalModal('copyright')">Copyright Policy</button>.
+          </p>
+          <button type="submit" class="btn btn-primary full-width">Create Account</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Downside Global Footer on Login Page -->
+    <footer class="global-footer no-print" id="auth-global-footer"></footer>
+  </div>
+
+  <!-- MAIN APPLICATION SHELL -->
+  <div id="app-shell" class="app-shell hidden">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo">ME</div>
+        <div>
+          <div class="brand-title" data-brand-name>ManishEdupath_Platform</div>
+          <div class="brand-sub" id="sidebar-role-label">Student Portal</div>
+        </div>
+      </div>
+
+      <nav id="sidebar-nav" class="sidebar-nav"></nav>
+
+      <div class="sidebar-footer">
+        <div id="sidebar-plan-card" class="sidebar-plan"></div>
+        <div class="security-indicator" id="security-indicator">
+          🔒 Auto-Logout on Minimize: <strong id="minimize-status-txt">ON</strong>
+        </div>
+        <button class="btn btn-outline full-width mt-8" onclick="App.logout('manual_logout')">Sign Out</button>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" onclick="App.toggleSidebar()">☰</button>
+          <div>
+            <h2 id="page-title">Dashboard</h2>
+            <p id="page-subtitle" class="muted small">Welcome back</p>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <a href="/local-check" target="_blank" class="btn btn-outline btn-sm" title="Check local HTTP URLs, DB tables & system health" onclick="App.ignoreNextVisibilityLogout=true">🌐 Local Check</a>
+          <span id="live-clock" class="clock-pill"></span>
+          <button id="topbar-upgrade-btn" class="btn btn-accent btn-sm" onclick="App.openPlanModal()">₹100/mo Plan &amp; Trial</button>
+          <button class="user-chip" onclick="App.navigate('profile')">
+            <span class="avatar" id="topbar-avatar">U</span>
+            <span id="topbar-username">User</span>
+          </button>
+        </div>
+      </header>
+
+      <main id="main-content" class="main-content"></main>
+
+      <!-- Downside Global Footer inside Main Workspace -->
+      <footer class="global-footer no-print" id="app-global-footer"></footer>
+    </div>
+  </div>
+
+  <!-- Global Privacy & Cookie Consent Banner -->
+  <div id="cookie-banner" class="cookie-banner hidden no-print">
+    <div class="cookie-text">
+      <strong>Global Privacy &amp; Cookie Notice:</strong>
+      <span data-brand-name>ManishEdupath_Platform</span> uses essential session storage for secure login, exam anti-cheat protection, and your preferences. View our
+      <button type="button" class="link-btn" onclick="App.openLegalModal('privacy')">Privacy Policy</button> &amp;
+      <button type="button" class="link-btn" onclick="App.openLegalModal('terms')">Global Terms</button>.
+    </div>
+    <div class="cookie-actions">
+      <button type="button" class="btn btn-outline btn-sm" onclick="App.setCookieConsent('essential')">Essential Only</button>
+      <button type="button" class="btn btn-primary btn-sm" onclick="App.setCookieConsent('all')">Accept All</button>
+    </div>
+  </div>
+
+  <script src="/static/js/api.js"></script>
+  <script src="/static/js/neet.js"></script>
+  <script src="/static/js/ebooks.js"></script>
+  <script src="/static/js/career.js"></script>
+  <script src="/static/js/productivity.js"></script>
+  <script src="/static/js/admin.js"></script>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
